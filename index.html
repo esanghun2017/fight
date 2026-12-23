@@ -463,10 +463,10 @@ const lines=(sym,tie)=>tie?['_draw']:BY[sym]?[sym.replace(/[:.]/g,'_')]:[...bare
 function dip(v,hold){if(!bgm||!AC)return;const g=bgm.g.gain,t=AC.currentTime;g.cancelScheduledValues(t);g.setValueAtTime(g.value,t);g.linearRampToValueAtTime(v,t+.12)}
 let endId=0;
 async function ending(pl){const me=++endId;if(!sound||!AC){hush(.3);return}dip(.14);
-  const L=await Promise.race([Promise.all(lines(pl.tie?'':Q[pl.w].sym,pl.tie).concat('_finish').map(clip)),new Promise(r=>setTimeout(()=>r([]),2500))]);if(me!==endId||phase!=='over')return;if(!sound||!AC){hush(.2);return}
+  const L=await Promise.race([Promise.all(lines(pl.tie?'':Q[pl.w].sym,pl.tie).concat('_finish').map(clip)),new Promise(r=>setTimeout(()=>r([]),2500))]);if(me!==endId||phase==='ready')return;if(!sound||!AC){hush(.2);return}
   const fin=L.pop();let t=AC.currentTime+.05;const at=(b,q,v=1)=>{const s=AC.createBufferSource(),g=AC.createGain();s.buffer=b;g.gain.value=v;s.connect(g).connect(AC.destination);s.start(q);(ending.now=ending.now||[]).push(g)};ending.now=[];
   const one=L.length===1;L.forEach(b=>{if(b){at(b,t);t+=one?Math.max(.4,b.duration-.4):b.duration*.92}});
-  if(fin)at(fin,t,.95);setTimeout(()=>{if(me===endId){if(!fin)sfx('win');hush(.45)}},Math.max(0,(t-AC.currentTime)*1000))}
+  if(fin){at(fin,t,.95);if(pl.tie){const g=ending.now[ending.now.length-1].gain;g.setValueAtTime(.95,t+2.600);g.linearRampToValueAtTime(0,t+3.300)}} /* a draw gets only the opening fanfare */setTimeout(()=>{if(me===endId){if(!fin)sfx('win');hush(.45)}},Math.max(0,(t-AC.currentTime)*1000))}
 function hushEnd(){endId++;(ending.now||[]).forEach(g=>{try{g.gain.setTargetAtTime(0,AC.currentTime,.03)}catch(e){}});ending.now=[]}
 function hush(d=.4){bgmId++;if(!bgm)return;const b=bgm,t=AC.currentTime;bgm=null;b.g.gain.cancelScheduledValues(t);b.g.gain.setValueAtTime(b.g.gain.value,t);b.g.gain.linearRampToValueAtTime(0,t+d);b.s.stop(t+d+.05)}
 async function play(id){hush(.15);if(!sound||!audioOn())return;const me=bgmId;let b;try{b=await track(id)}catch(e){console.warn(e);if(me!==bgmId||!sound)return;hum.src='music/'+id+'.mp3';try{await hum.play();noMusic=false}catch(x){noMusic=true;hum.src=QUIET}
@@ -519,13 +519,13 @@ function* fight(pl){
     else{B.top=l===B;yield*small[sm[i%3]](l,w,dl,r.k==='s');yield .1;B.top=w===B;yield*big[r.k](w,l,dw)}
     yield .12}
   /* finish */
-  const L=pl.tie?[A,B]:[pl.w===0?B:A];slow=calm?1:.4;L.forEach(d=>{d.hp=0;pose(d,'air',.2,99);d.ex='hurt';go(d,Math.max(92,Math.min(308,d.x-d.f*40)),.6,34)});dip(.2,30);banner={k:'ko',s:'K.O.',t:0,d:1.500};sfx('big');for(let i=0;i<6;i++){dim=Math.max(0,dim-.2);yield .055}slow=1;yield .28;L.forEach(d=>{pose(d,'down',.16,99);shake=6;go(d,Math.max(118,Math.min(282,d.x-d.f*8)),.28,8);for(let i=0;i<5;i++)add({y0:'dust',x:d.x+i*12-24,y:G,vx:(i-2)*10,d:.6})});yield 1.2;
-  tieEnd=pl.tie;phase='over';cheer=1;if(!skipping){done();ending(pl)}
+  const L=pl.tie?[A,B]:[pl.w===0?B:A];slow=calm?1:.4;L.forEach(d=>{d.hp=0;pose(d,'air',.2,99);d.ex='hurt';go(d,Math.max(92,Math.min(308,d.x-d.f*40)),.6,34)});hush(.35);banner={k:'ko',s:'K.O.',t:0,d:1.500};sfx('big');for(let i=0;i<6;i++){dim=Math.max(0,dim-.2);yield .055}slow=1;yield .28;if(!skipping)ending(pl);L.forEach(d=>{pose(d,'down',.16,99);shake=6;go(d,Math.max(118,Math.min(282,d.x-d.f*8)),.28,8);for(let i=0;i<5;i++)add({y0:'dust',x:d.x+i*12-24,y:G,vx:(i-2)*10,d:.6})});yield 1.2;
+  tieEnd=pl.tie;phase='over';cheer=1;if(!skipping){done()}
   if(pl.tie)banner={k:'win',s:'무승부',s2:'총점이 똑같아요',c:'#ffe08a',t:0,d:1e9};
   else{const w=pl.w?B:A,q=Q[pl.w],o=Q[1-pl.w];w.ex='win';pose(w,'win',.2,99);banner={k:'win',s:w.t+' 승리',s2:`총점 ${q.total} 대 ${o.total}`,c:w.col,t:0,d:1e9}}}
 let skipping=false;
 function start(){hushEnd();reset();phase='fight';fightMusic();const pl=plan(Q);if(sound&&AC)lines(pl.tie?'':Q[pl.w].sym,pl.tie).concat('_finish').forEach(clip);run=fight(pl)}
-function skip(){hush(.3);skipping=true;let g=0;while(phase==='fight'&&g++<9000)step(1/60);for(let i=0;i<60;i++)step(1/60);fx=[];skipping=false;stop=0;shake=0;intro=0;[A,B].forEach(a=>a.ghost=a.hp);done()}
+function skip(){hush(.3);const pl_=plan(Q);skipping=true;let g=0;while(phase==='fight'&&g++<9000)step(1/60);for(let i=0;i<60;i++)step(1/60);fx=[];skipping=false;stop=0;shake=0;intro=0;[A,B].forEach(a=>a.ghost=a.hp);done();ending(pl_)}
 
 /* ---------- page ---------- */
 const sg=(v,d=0)=>v==null?'—':(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(d)+'%';
